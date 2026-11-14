@@ -19,13 +19,13 @@ susfs_variant=$(${SUSFS_BIN} show variant)
 susfs_version=$(${SUSFS_BIN} show version)
 susfs_features_number=$(${SUSFS_BIN} show enabled_features | wc -l)
 kernel_version=$(cat /proc/version | awk '{print $3}' | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
-description="KernelSU module with SuSFS support and more"
+description="KernelSU module with SUSFS support and more"
 if [[ "${susfs_version}" == "v2"* ]]; then
 	status="Active ✅"
-	${KSU_BIN} module config set override.description "[Status: ${status} | Kernel Version: ${kernel_version} | SuSFS: ${susfs_version} (${susfs_variant}) | SuSFS Kernel Features: ${susfs_features_number}/${susfs_total_features} enabled] ${description}"
+	${KSU_BIN} module config set override.description "[Status: ${status} | Kernel Version: ${kernel_version} | SUSFS: ${susfs_version} (${susfs_variant}) | SUSFS Kernel Features: ${susfs_features_number}/${susfs_total_features} enabled] ${description}"
 else
 	status="Not Working ❌"
-	${KSU_BIN} module config set override.description "[Status: ${status} | Kernel Version: ${kernel_version} | SuSFS: ${susfs_version} (${susfs_variant}) | SuSFS Kernel Features: ${susfs_features_number}/${susfs_total_features} enabled] ${description}"
+	${KSU_BIN} module config set override.description "[Status: ${status} | Kernel Version: ${kernel_version} | SUSFS: ${susfs_version} (${susfs_variant}) | SUSFS Kernel Features: ${susfs_features_number}/${susfs_total_features} enabled] ${description}"
 fi
 
 # SU Compat
@@ -87,10 +87,9 @@ if [[ "${config_show_refresh_rate}" == "1" ]]; then
 	service call SurfaceFlinger 1034 i32 1
 fi
 
-# Set logcat and logd buffer to 64K
+# Set logcat buffer to 64KiB
 if [[ "${config_shrink_buffer_size}" == "1" ]]; then
 	logcat -G 64K
-	resetprop -n persist.logd.size 65536
 fi
 
 # Remove Custom ROM Properties
@@ -347,6 +346,16 @@ if [[ -e "${PERSISTENT_DIR}/custom_open_redirect.txt" ]]; then
 
 		brene_open_redirect "${path}" "${new_path}" "${uid_scheme}"
 	done < "${PERSISTENT_DIR}/custom_open_redirect.txt"
+fi
+
+# Load custom_sus_path_uid_filter.txt
+if [[ -e "${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt" ]]; then
+	while IFS= read -r i; do
+		# Skip empty lines or comments
+		[[ -z "${i// /}" || "${i// /}" == "#"* ]] && continue
+
+		${SUSFS_BIN} set_sus_path_uid_filter "${i}"
+	done < "${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt"
 fi
 
 #### Hide the mmapped real file from various maps in /proc/self/, effective only for processes that are marked umounted with uid >= 10000 ####
