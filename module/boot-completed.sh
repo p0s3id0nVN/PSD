@@ -92,6 +92,17 @@ if [[ "${config_shrink_buffer_size}" == "1" ]]; then
 	logcat -G 64K
 fi
 
+# Hide OEM unlocking toggle
+if [[ "${config_hide_oem_unlocking_toggle}" == "1" ]]; then
+	if_prop_exits_resetprop_n "ro.oem_unlock_supported" "0"
+fi
+
+# Hide Vector Injection (Xposed Framework)
+if [[ "${config_hide_vector_injection}" == "1" ]]; then
+	${SUSFS_BIN} add_sus_map "/data/adb/modules/zygisk_vector/zygisk/arm64-v8a.so"
+	${SUSFS_BIN} add_sus_map "/data/adb/modules/zygisk_vector/zygisk/armeabi-v7a.so"
+fi
+
 # Remove Custom ROM Properties
 if [[ "${config_rom_props}" == "1" ]]; then
 	resetprop | grep -iE "${CUSTOM_ROM_NAMES}" | awk -F'[][]' '{print $2}' | while read -r prop; do
@@ -418,7 +429,13 @@ fi
 
 # Hide third party apps
 if [[ "${config_hide_third_party_apps}" == "1" ]]; then
-	packages=$(cmd package list packages -3 | awk -F: '{out = out (out ? "," : "") $2} END {print out}')
+	packages=$(cmd package list packages -3 | awk -F: '{pkg = pkg (pkg ? "," : "") $2} END {print pkg}')
+	${SUSFS_BIN} set_priority_uid_filter "${packages}"
+fi
+
+# Hide all apps with uid >= 10000
+if [[ "${config_hide_all_apps_with_uid_10000_and_above}" == "1" ]]; then
+	packages=$(awk '$2 >= 10000 {pkg = pkg (pkg ? "," : "") $1} END {print pkg}' /data/system/packages.list)
 	${SUSFS_BIN} set_priority_uid_filter "${packages}"
 fi
 
