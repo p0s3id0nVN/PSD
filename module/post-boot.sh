@@ -13,7 +13,7 @@ CUSTOM_ROM_NAMES="lineage|infinity|evolution|crdroid|mistos|axion|pixelos|rising
 # Load config
 [[ -e "${PERSISTENT_DIR}/config.sh" ]] && source "${PERSISTENT_DIR}/config.sh"
 
-until [[ -e "/storage/emulated/0/Android" ]]; do sleep 3; done
+until [[ -e "/storage/emulated/0/Android" ]]; do sleep 1; done
 
 ## System Property Spoofing
 # Spoof System Properties
@@ -515,8 +515,18 @@ if [[ "${config_hide_lineage_strings}" == "1" ]]; then
 	brene_open_redirect "${path}" "${fake_file_path}" '3'
 fi
 
+# Hide Vector Injection (Xposed Framework)
+if [[ "${config_hide_vector_injection}" == "1" ]]; then
+	for i in /data/adb/modules/zygisk_vector/zygisk/*; do
+		[ -e "${i}" ] || continue
+
+		brene_sus_map "${i}"
+	done
+fi
+
 update_config_date
 resetprop -c --force
+update_module_description "Active ✅"
 
 if [[ "${config_brene_logs}" == "1" ]]; then
 	echo "✅ post-boot.sh" >> "${PERSISTENT_DIR}/log.txt"
